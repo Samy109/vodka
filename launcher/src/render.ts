@@ -679,6 +679,10 @@ function renderFieldByKey(key: string): string {
 function replaceContent(host: HTMLElement, html: string | DocumentFragment): void {
   const active = document.activeElement
   const previous = active instanceof HTMLElement && host.contains(active) ? active : null
+  const field = previous?.tagName === 'INPUT' ? previous as HTMLInputElement : null
+  const selection = field && field.selectionStart !== null
+    ? [field.selectionStart, field.selectionEnd ?? field.selectionStart, field.selectionDirection ?? 'none'] as const
+    : null
   const rowKey = previous?.dataset.revertKey ?? previous?.dataset.clearPath
   if (typeof html === 'string') host.innerHTML = html
   else host.replaceChildren(html)
@@ -687,6 +691,10 @@ function replaceContent(host: HTMLElement, html: string | DocumentFragment): voi
     ? el('path-' + rowKey) ?? host.querySelector<HTMLElement>(`[data-row-key="${CSS.escape(rowKey)}"] :is(input, select, [role="radio"][tabindex="0"])`)
     : previous.id ? el(previous.id) : null
   next?.focus({ preventScroll: true })
+  if (selection && next?.tagName === 'INPUT') {
+    const input = next as HTMLInputElement
+    if (input.selectionStart !== null) input.setSelectionRange(...selection)
+  }
 }
 
 // Opening links and removing files require an explicit click on their own row.
